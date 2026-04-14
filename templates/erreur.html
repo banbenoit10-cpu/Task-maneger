@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Erreur{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="card fade-in" style="max-width:480px; text-align:center;">
+        <div style="width:64px; height:64px; border-radius:50%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h2 style="font-size:22px; color:var(--danger); margin-bottom:12px;">Une erreur est survenue</h2>
+        <p style="color:var(--gray-500); margin-bottom:28px; font-size:15px;">{{ message }}</p>
+        <a href="{% url 'liste_taches' %}" class="btn btn-primary">← Retour aux tâches</a>
+    </div>
+</div>
+{% endblock %}

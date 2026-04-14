@@ -1,0 +1,755 @@
+{% extends 'base.html' %}
+{% block title %}Mes Tâches{% endblock %}
+
+{% block content %}
+<div id="react-app"><div style="text-align:center;padding:48px;color:var(--text-secondary)"><p>Chargement de l'application...</p></div></div>
+{% endblock %}
+
+{% block scripts %}
+<!-- React via CDN -->
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+    .xp-bar-outer { background: rgba(196,30,30,0.12); border-radius: 999px; height: 10px; overflow: hidden; flex: 1; border: 1px solid rgba(196,30,30,0.15); }
+    .xp-bar-inner { background: linear-gradient(90deg, #c41e1e, #ff3b3b); height: 100%; border-radius: 999px; transition: width 0.6s cubic-bezier(.4,0,.2,1); box-shadow: 0 0 10px rgba(196,30,30,0.3); }
+    .stat-box { text-align: center; padding: 1rem; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 12px; flex: 1; min-width: 100px; transition: all 0.25s cubic-bezier(.4,0,.2,1); position: relative; overflow: hidden; }
+    .stat-box::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(196,30,30,0.04) 0%, transparent 70%); opacity: 0; transition: opacity 0.25s; }
+    .stat-box:hover { border-color: rgba(196,30,30,0.2); box-shadow: 0 0 15px rgba(196,30,30,0.06); transform: translateY(-2px); }
+    .stat-box:hover::before { opacity: 1; }
+    .stat-box .stat-num { font-size: 1.8rem; font-weight: 700; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+    .stat-box .stat-label { font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+    .priority-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .priority-haute { background: rgba(239,68,68,0.12); color: #ef4444; border: 1px solid rgba(239,68,68,0.15); }
+    .priority-moyenne { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1px solid rgba(245,158,11,0.15); }
+    .priority-basse { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.15); }
+    .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.2s; user-select: none; }
+    .status-badge:hover { filter: brightness(1.2); }
+    .status-a_faire { background: rgba(156,163,175,0.15); color: #9ca3af; border: 1px solid rgba(156,163,175,0.15); }
+    .status-en_cours { background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.15); }
+    .status-terminee { background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.15); }
+    .deadline-urgent { color: #ef4444; font-weight: 600; animation: pulse 1.5s infinite; }
+    .deadline-retard { color: #ef4444; font-weight: 600; text-decoration: line-through; opacity: 0.8; }
+    .deadline-normal { color: var(--text-secondary); }
+    .quote-card { background: rgba(0,212,255,0.03); border-left: 3px solid #c41e1e; padding: 1rem 1.25rem; border-radius: 0 8px 8px 0; margin-bottom: 1.5rem; border-top: 1px solid rgba(196,30,30,0.06); border-right: 1px solid rgba(196,30,30,0.06); border-bottom: 1px solid rgba(196,30,30,0.06); }
+    .xp-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000; background: linear-gradient(135deg, #0a0f20, #1a1025); color: #ff3b3b; padding: 1.5rem 2.5rem; border-radius: 16px; font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; box-shadow: 0 0 40px rgba(196,30,30,0.4), 0 20px 60px rgba(0,0,0,0.6); border: 1px solid rgba(196,30,30,0.3); animation: xpPop 0.5s cubic-bezier(.4,0,.2,1); }
+    @keyframes xpPop { 0% { transform: translate(-50%,-50%) scale(0.5); opacity:0; } 50% { transform: translate(-50%,-50%) scale(1.08); } 100% { transform: translate(-50%,-50%) scale(1); opacity:1; } }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .filter-btn { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 0.8rem; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+    .filter-btn:hover { border-color: rgba(0,212,255,0.3); color: #00d4ff; box-shadow: 0 0 10px rgba(0,212,255,0.08); }
+    .filter-btn.active { background: rgba(196,30,30,0.12); color: #ff3b3b; border-color: rgba(196,30,30,0.25); box-shadow: 0 0 12px rgba(196,30,30,0.08); }
+    .complete-btn { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--border-color); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; color: transparent; margin-top: 2px; }
+    .complete-btn:hover { border-color: #10b981; background: rgba(16,185,129,0.1); color: #10b981; }
+    .complete-btn.done { border-color: #10b981; background: #10b981; color: white; }
+    .svg-icon { display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+    .level-indicator { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-family: 'JetBrains Mono', monospace; font-size: 1rem; flex-shrink: 0; }
+    .streak-box { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.15); border-radius: 10px; font-size: 0.8rem; font-weight: 600; color: #f59e0b; font-family: 'JetBrains Mono', monospace; }
+    .notif-bar { position:fixed; top:80px; right:24px; z-index:9999; padding:12px 18px; border-radius:10px; font-weight:600; font-size:13px; box-shadow:0 8px 30px rgba(0,0,0,0.25); animation:slideIn 0.3s ease; display:flex; align-items:center; gap:8px; backdrop-filter: blur(8px); }
+    .delete-icon-wrap { width: 56px; height: 56px; border-radius: 50%; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+    .loading-spinner { width: 24px; height: 24px; border: 3px solid rgba(196,30,30,0.15); border-top-color: #c41e1e; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto; }
+    .search-icon-wrap { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-secondary); pointer-events:none; display:flex; }
+    .priority-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .priority-dot-haute { background: #ef4444; }
+    .priority-dot-moyenne { background: #f59e0b; }
+    .priority-dot-basse { background: #10b981; }
+    /* Action buttons */
+    .task-actions { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .action-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .action-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .action-btn-start { border-color: rgba(59,130,246,0.25); color: #60a5fa; }
+    .action-btn-start:hover { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.4); }
+    .action-btn-pause { border-color: rgba(245,158,11,0.25); color: #f59e0b; }
+    .action-btn-pause:hover { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); }
+    .action-btn-complete { border-color: rgba(16,185,129,0.25); color: #34d399; }
+    .action-btn-complete:hover { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); }
+    .action-btn-reopen { border-color: rgba(0,212,255,0.25); color: #00d4ff; }
+    .action-btn-reopen:hover { background: rgba(0,212,255,0.12); border-color: rgba(0,212,255,0.4); }
+    .action-btn-edit { border-color: rgba(156,163,175,0.25); color: #9ca3af; }
+    .action-btn-edit:hover { background: rgba(156,163,175,0.1); border-color: rgba(156,163,175,0.4); }
+    .action-btn-delete { border-color: rgba(239,68,68,0.2); color: #ef4444; }
+    .action-btn-delete:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.35); }
+    @media (max-width: 700px) {
+        .action-btn span.action-label { display: none; }
+        .action-btn { padding: 5px 8px; }
+    }
+    /* Task timer */
+    .task-timer { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.5px; }
+    .task-timer-running { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); color: #60a5fa; animation: timerPulse 2s ease-in-out infinite; }
+    .task-timer-static { background: rgba(156,163,175,0.08); border: 1px solid rgba(156,163,175,0.12); color: #9ca3af; }
+    @keyframes timerPulse { 0%,100% { box-shadow: 0 0 0 rgba(59,130,246,0); } 50% { box-shadow: 0 0 12px rgba(59,130,246,0.15); } }
+</style>
+
+{% verbatim %}
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── SVG Icons ────────────────────────────────────────────
+const Icons = {
+    check: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+    plus: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    trash: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+    trashLg: <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+    search: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+    calendar: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+    clock: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    alertTriangle: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+    xCircle: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>,
+    checkCircle: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+    clipboard: <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>,
+    flame: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 23c-3.6 0-7-2.4-7-7 0-3.1 2.1-5.5 3.7-7.4.5-.6 1-.7 1.4-.3.3.3.3.8.1 1.2-.6 1-1 1.9-1 3 0 2.2 1.5 3.5 2.8 3.5.9 0 1.5-.5 1.5-1.5 0-.8-.4-1.7-1.2-2.9-.3-.4-.2-.9.2-1.2.4-.3.9-.1 1.2.2C15.9 13.3 19 16.1 19 19c0 2.5-1.3 4-7 4z"/></svg>,
+    zap: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+    play: <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="5 3 19 12 5 21 5 3"/></svg>,
+    pause: <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>,
+    edit: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+    rotateCcw: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>,
+    stopwatch: <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 1h6"/><path d="M12 1v3"/></svg>,
+};
+
+// ── Utilitaires ──────────────────────────────────────────
+function getCookie(name) {
+    const cookies = document.cookie.split(';');
+    for (let c of cookies) {
+        c = c.trim();
+        if (c.startsWith(name + '=')) return decodeURIComponent(c.substring(name.length + 1));
+    }
+    return null;
+}
+const csrfToken = getCookie('csrftoken');
+
+async function apiFetch(url, options = {}) {
+    const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken, ...options.headers },
+        ...options,
+    });
+    return res;
+}
+
+const STATUS_LABELS = { a_faire: 'À faire', en_cours: 'En cours', terminee: 'Terminée' };
+const PRIORITY_LABELS = { haute: 'Haute', moyenne: 'Moyenne', basse: 'Basse' };
+const LEVEL_LABELS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const LEVEL_COLORS = [
+    { bg: 'rgba(156,163,175,0.12)', border: 'rgba(156,163,175,0.2)', text: '#9ca3af' },
+    { bg: 'rgba(59,130,246,0.12)', border: 'rgba(59,130,246,0.2)', text: '#60a5fa' },
+    { bg: 'rgba(16,185,129,0.12)', border: 'rgba(16,185,129,0.2)', text: '#34d399' },
+    { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.2)', text: '#f59e0b' },
+    { bg: 'rgba(196,30,30,0.12)', border: 'rgba(196,30,30,0.2)', text: '#ff3b3b' },
+    { bg: 'rgba(0,212,255,0.12)', border: 'rgba(0,212,255,0.2)', text: '#00d4ff' },
+];
+
+// ── Composant : Barre XP / Gamification ──────────────────
+function GamificationBar({ stats }) {
+    if (!stats) return null;
+    const lvl = Math.min(Math.max(stats.niveau, 1), 6);
+    const lc = LEVEL_COLORS[lvl - 1];
+    return (
+        <div className="card" style={{marginBottom:'1.5rem', padding:'1.25rem 1.5rem', background:'linear-gradient(135deg, rgba(196,30,30,0.04), rgba(10,15,30,0.8))', border:'1px solid rgba(196,30,30,0.1)'}}>
+            <div style={{display:'flex', alignItems:'center', gap:'1rem', flexWrap:'wrap'}}>
+                <div className="level-indicator" style={{background: lc.bg, border: `1px solid ${lc.border}`, color: lc.text}}>
+                    {LEVEL_LABELS[lvl - 1]}
+                </div>
+                <div style={{flex:1, minWidth:'180px'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:'6px'}}>
+                        <span style={{fontWeight:700, color:'var(--text-primary)', fontSize:'0.95rem'}}>
+                            {stats.titre_niveau} <span style={{color:'var(--text-secondary)', fontWeight:400, fontSize:'0.82rem'}}>— Niv. {stats.niveau}</span>
+                        </span>
+                        <span style={{fontSize:'0.8rem', color:'#00d4ff', fontWeight:600, fontFamily:"'JetBrains Mono', monospace"}}>{stats.xp_total} XP</span>
+                    </div>
+                    <div className="xp-bar-outer">
+                        <div className="xp-bar-inner" style={{width: `${stats.progression}%`}}></div>
+                    </div>
+                </div>
+                {stats.streak > 0 && (
+                    <div className="streak-box">
+                        <span className="svg-icon" style={{color:'#f59e0b'}}>{Icons.flame}</span>
+                        {stats.streak}j
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : Mini Stats ───────────────────────────────
+function StatsBar({ stats }) {
+    if (!stats) return null;
+    return (
+        <div style={{display:'flex', gap:'0.75rem', marginBottom:'1.5rem', flexWrap:'wrap'}}>
+            <div className="stat-box">
+                <div className="stat-num" style={{color:'var(--text-primary)'}}>{stats.total}</div>
+                <div className="stat-label">Total</div>
+            </div>
+            <div className="stat-box">
+                <div className="stat-num" style={{color:'#9ca3af'}}>{stats.a_faire}</div>
+                <div className="stat-label">À faire</div>
+            </div>
+            <div className="stat-box">
+                <div className="stat-num" style={{color:'#60a5fa'}}>{stats.en_cours}</div>
+                <div className="stat-label">En cours</div>
+            </div>
+            <div className="stat-box">
+                <div className="stat-num" style={{color:'#34d399'}}>{stats.terminees}</div>
+                <div className="stat-label">Terminées</div>
+            </div>
+            <div className="stat-box">
+                <div className="stat-num" style={{color:'#f59e0b'}}>{stats.taux_completion}%</div>
+                <div className="stat-label">Complétion</div>
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : Citation ─────────────────────────────────
+function QuoteCard({ stats }) {
+    if (!stats || !stats.citation_texte) return null;
+    return (
+        <div className="quote-card fade-in">
+            <p style={{margin:0, fontStyle:'italic', color:'var(--text-primary)', fontSize:'0.92rem', lineHeight:1.6}}>
+                « {stats.citation_texte} »
+            </p>
+            <p style={{margin:'0.5rem 0 0', fontSize:'0.78rem', color:'var(--text-secondary)', fontWeight:600}}>
+                — {stats.citation_auteur}
+            </p>
+        </div>
+    );
+}
+
+// ── Composant : Modal d'ajout ────────────────────────────
+function AddTaskModal({ isOpen, onClose, onTaskAdded }) {
+    const [titre, setTitre] = useState('');
+    const [description, setDescription] = useState('');
+    const [priorite, setPriorite] = useState('moyenne');
+    const [deadline, setDeadline] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const inputRef = useRef(null);
+
+    useEffect(() => {
+        if (isOpen && inputRef.current) setTimeout(() => inputRef.current.focus(), 100);
+        if (isOpen) { setTitre(''); setDescription(''); setPriorite('moyenne'); setDeadline(''); setError(''); }
+    }, [isOpen]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!titre.trim()) { setError('Le titre est obligatoire'); return; }
+        setLoading(true); setError('');
+        try {
+            const body = { titre: titre.trim(), description: description.trim(), priorite };
+            if (deadline) body.deadline = deadline;
+            const res = await apiFetch('/api/taches/ajouter/', { method: 'POST', body: JSON.stringify(body) });
+            if (res.ok) { onTaskAdded(await res.json()); onClose(); }
+            else { const d = await res.json(); setError(d.error || 'Erreur'); }
+        } catch { setError('Erreur réseau'); }
+        setLoading(false);
+    };
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            <div className="modal-content" style={{maxWidth:'520px'}}>
+                <h3 style={{display:'flex', alignItems:'center', gap:'8px'}}>
+                    <span className="svg-icon" style={{color:'var(--accent-cyan)'}}>{Icons.plus}</span> Nouvelle tâche
+                </h3>
+                {error && <div className="alert alert-danger" style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                    <span className="svg-icon">{Icons.alertTriangle}</span> {error}
+                </div>}
+                <form onSubmit={handleSubmit}>
+                    <div className="form-group">
+                        <label>Titre</label>
+                        <input ref={inputRef} type="text" className="form-control" placeholder="Ex: Préparer la réunion..." value={titre} onChange={e => setTitre(e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                        <label>Description</label>
+                        <textarea className="form-control" placeholder="Décrivez la tâche (optionnel)..." rows="3" value={description} onChange={e => setDescription(e.target.value)} />
+                    </div>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px'}}>
+                        <div className="form-group">
+                            <label>Priorité</label>
+                            <select className="form-control" value={priorite} onChange={e => setPriorite(e.target.value)}>
+                                <option value="basse">Basse</option>
+                                <option value="moyenne">Moyenne</option>
+                                <option value="haute">Haute</option>
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label>Deadline</label>
+                            <input type="datetime-local" className="form-control" value={deadline} onChange={e => setDeadline(e.target.value)} />
+                        </div>
+                    </div>
+                    <div style={{display:'flex', gap:'10px', justifyContent:'flex-end', marginTop:'16px'}}>
+                        <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+                        <button type="submit" className="btn btn-primary" disabled={loading} style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                            {loading ? <><div className="loading-spinner" style={{width:'14px',height:'14px',borderWidth:'2px'}}></div> Création...</> : <>{Icons.check} Créer la tâche</>}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : Confirmation suppression ─────────────────
+function DeleteConfirm({ task, onConfirm, onCancel }) {
+    return (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onCancel()}>
+            <div className="modal-content" style={{maxWidth:'400px', textAlign:'center'}}>
+                <div className="delete-icon-wrap">
+                    <span style={{color:'#ef4444'}}>{Icons.trashLg}</span>
+                </div>
+                <h3 style={{marginBottom:'8px'}}>Supprimer cette tâche ?</h3>
+                <p style={{color:'var(--text-secondary)', marginBottom:'24px', fontSize:'14px'}}>
+                    « {task.titre} » sera supprimée définitivement.
+                </p>
+                <div style={{display:'flex', gap:'10px', justifyContent:'center'}}>
+                    <button className="btn btn-ghost" onClick={onCancel}>Annuler</button>
+                    <button className="btn btn-danger" onClick={onConfirm} style={{background:'#ef4444', color:'#fff', display:'flex', alignItems:'center', gap:'6px'}}>
+                        {Icons.trash} Supprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : Modal de modification ────────────────────
+function EditTaskModal({ task, onClose, onTaskUpdated }) {
+    const [titre, setTitre] = useState(task.titre);
+    const [description, setDescription] = useState(task.description || '');
+    const [priorite, setPriorite] = useState(task.priorite);
+    const [deadline, setDeadline] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const inputRef = useRef(null);
+
+    useEffect(() => {
+        if (inputRef.current) setTimeout(() => inputRef.current.focus(), 100);
+        // Parse deadline "dd/mm/yyyy HH:MM" → "yyyy-mm-ddTHH:MM" for datetime-local input
+        if (task.deadline) {
+            const parts = task.deadline.match(/(\d{2})\/(\d{2})\/(\d{4})\s(\d{2}):(\d{2})/);
+            if (parts) {
+                setDeadline(`${parts[3]}-${parts[2]}-${parts[1]}T${parts[4]}:${parts[5]}`);
+            }
+        }
+    }, []);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!titre.trim()) { setError('Le titre est obligatoire'); return; }
+        setLoading(true); setError('');
+        try {
+            const body = { titre: titre.trim(), description: description.trim(), priorite, deadline: deadline || null };
+            const res = await apiFetch(`/api/taches/modifier/${task.id}/`, { method: 'POST', body: JSON.stringify(body) });
+            if (res.ok) { onTaskUpdated(await res.json()); onClose(); }
+            else { const d = await res.json(); setError(d.error || 'Erreur'); }
+        } catch { setError('Erreur réseau'); }
+        setLoading(false);
+    };
+
+    return (
+        <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            <div className="modal-content" style={{maxWidth:'520px'}}>
+                <h3 style={{display:'flex', alignItems:'center', gap:'8px'}}>
+                    <span className="svg-icon" style={{color:'var(--accent-cyan)'}}>{Icons.edit}</span> Modifier la tâche
+                </h3>
+                {error && <div className="alert alert-danger" style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                    <span className="svg-icon">{Icons.alertTriangle}</span> {error}
+                </div>}
+                <form onSubmit={handleSubmit}>
+                    <div className="form-group">
+                        <label>Titre</label>
+                        <input ref={inputRef} type="text" className="form-control" value={titre} onChange={e => setTitre(e.target.value)} />
+                    </div>
+                    <div className="form-group">
+                        <label>Description</label>
+                        <textarea className="form-control" rows="3" value={description} onChange={e => setDescription(e.target.value)} />
+                    </div>
+                    <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px'}}>
+                        <div className="form-group">
+                            <label>Priorité</label>
+                            <select className="form-control" value={priorite} onChange={e => setPriorite(e.target.value)}>
+                                <option value="basse">Basse</option>
+                                <option value="moyenne">Moyenne</option>
+                                <option value="haute">Haute</option>
+                            </select>
+                        </div>
+                        <div className="form-group">
+                            <label>Deadline</label>
+                            <input type="datetime-local" className="form-control" value={deadline} onChange={e => setDeadline(e.target.value)} />
+                        </div>
+                    </div>
+                    <div style={{display:'flex', gap:'10px', justifyContent:'flex-end', marginTop:'16px'}}>
+                        <button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button>
+                        <button type="submit" className="btn btn-primary" disabled={loading} style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                            {loading ? <><div className="loading-spinner" style={{width:'14px',height:'14px',borderWidth:'2px'}}></div> Sauvegarde...</> : <>{Icons.check} Enregistrer</>}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : Chronomètre de tâche ─────────────────────
+function TaskTimer({ task }) {
+    const [elapsed, setElapsed] = useState(0);
+    const isRunning = task.statut === 'en_cours' && task.date_debut_travail;
+    const cumule = task.temps_travail_cumule || 0;
+
+    useEffect(() => {
+        if (!isRunning) {
+            setElapsed(0);
+            return;
+        }
+        const startTime = new Date(task.date_debut_travail).getTime();
+        const tick = () => {
+            const now = Date.now();
+            setElapsed(Math.max(0, Math.floor((now - startTime) / 1000)));
+        };
+        tick();
+        const interval = setInterval(tick, 1000);
+        return () => clearInterval(interval);
+    }, [isRunning, task.date_debut_travail]);
+
+    const totalSeconds = cumule + elapsed;
+    if (totalSeconds === 0 && !isRunning) return null;
+
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    const display = h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+
+    return (
+        <span className={`task-timer ${isRunning ? 'task-timer-running' : 'task-timer-static'}`}>
+            {Icons.stopwatch} {display}
+        </span>
+    );
+}
+
+// ── Composant : Carte de tâche ───────────────────────────
+function TaskCard({ task, onDelete, onComplete, onStatusChange, onEdit, index }) {
+    const isDone = task.statut === 'terminee';
+    const isInProgress = task.statut === 'en_cours';
+    const isTodo = task.statut === 'a_faire';
+
+    return (
+        <div className="task-card slide-in" style={{animationDelay: `${index * 40}ms`, opacity: isDone ? 0.6 : 1}}>
+            <div style={{display:'flex', alignItems:'flex-start', gap:'12px', flex:1, minWidth:0}}>
+                <button className={`complete-btn ${isDone ? 'done' : ''}`}
+                    onClick={() => !isDone && onComplete(task)} title={isDone ? 'Terminée' : 'Marquer terminée'}>
+                    {isDone && Icons.check}
+                </button>
+                <div className="task-card-info" style={{flex:1, minWidth:0}}>
+                    <div style={{display:'flex', alignItems:'center', gap:'8px', flexWrap:'wrap', marginBottom:'4px'}}>
+                        <h4 style={{textDecoration: isDone ? 'line-through' : 'none', margin:0, color: isDone ? 'var(--text-secondary)' : 'var(--text-primary)'}}>{task.titre}</h4>
+                        <span className={`priority-badge priority-${task.priorite}`}>
+                            <span className={`priority-dot priority-dot-${task.priorite}`}></span>
+                            {PRIORITY_LABELS[task.priorite] || task.priorite}
+                        </span>
+                        <span className={`status-badge status-${task.statut}`}>
+                            {STATUS_LABELS[task.statut] || task.statut}
+                        </span>
+                        <TaskTimer task={task} />
+                    </div>
+                    {task.description && <p style={{margin:'4px 0', color:'var(--text-secondary)', fontSize:'0.85rem', lineHeight:1.5}}>{task.description}</p>}
+                    <div className="task-card-meta" style={{display:'flex', gap:'12px', flexWrap:'wrap', marginTop:'8px', fontSize:'0.78rem'}}>
+                        <span style={{display:'flex', alignItems:'center', gap:'4px', color:'var(--text-secondary)'}}>
+                            <span className="svg-icon">{Icons.calendar}</span> {task.date_creation}
+                        </span>
+                        {task.deadline && (
+                            <span className={task.en_retard ? 'deadline-retard' : task.urgente ? 'deadline-urgent' : 'deadline-normal'}
+                                  style={{display:'flex', alignItems:'center', gap:'4px'}}>
+                                <span className="svg-icon">{task.en_retard ? Icons.xCircle : task.urgente ? Icons.alertTriangle : Icons.clock}</span>
+                                {task.deadline}
+                                {task.en_retard && ' (en retard)'}
+                                {task.urgente && !task.en_retard && ' (urgent)'}
+                            </span>
+                        )}
+                        {task.xp_value > 0 && !isDone && (
+                            <span style={{fontSize:'0.75rem', color:'#00d4ff', fontWeight:600, fontFamily:"'JetBrains Mono', monospace"}}>+{task.xp_value} XP</span>
+                        )}
+                    </div>
+
+                    {/* ── Barre d'actions ── */}
+                    <div className="task-actions" style={{marginTop:'10px'}}>
+                        {isTodo && (
+                            <button className="action-btn action-btn-start" onClick={() => onStatusChange(task, 'en_cours')} title="Démarrer la tâche">
+                                {Icons.play} <span className="action-label">Démarrer</span>
+                            </button>
+                        )}
+                        {isInProgress && (
+                            <button className="action-btn action-btn-pause" onClick={() => onStatusChange(task, 'a_faire')} title="Mettre en pause">
+                                {Icons.pause} <span className="action-label">Pause</span>
+                            </button>
+                        )}
+                        {!isDone && (
+                            <button className="action-btn action-btn-complete" onClick={() => onComplete(task)} title="Terminer la tâche">
+                                {Icons.check} <span className="action-label">Terminer</span>
+                            </button>
+                        )}
+                        {isDone && (
+                            <button className="action-btn action-btn-reopen" onClick={() => onStatusChange(task, 'a_faire')} title="Réouvrir la tâche">
+                                {Icons.rotateCcw} <span className="action-label">Réouvrir</span>
+                            </button>
+                        )}
+                        <button className="action-btn action-btn-edit" onClick={() => onEdit(task)} title="Modifier">
+                            {Icons.edit} <span className="action-label">Modifier</span>
+                        </button>
+                        <button className="action-btn action-btn-delete" onClick={() => onDelete(task)} title="Supprimer">
+                            {Icons.trash} <span className="action-label">Supprimer</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── Composant : État vide ────────────────────────────────
+function EmptyState({ onAdd }) {
+    return (
+        <div className="empty-state fade-in">
+            <div className="empty-icon">{Icons.clipboard}</div>
+            <h3>Aucune tâche pour le moment</h3>
+            <p>Commencez par créer votre première tâche.</p>
+            <button className="btn btn-primary" onClick={onAdd} style={{display:'flex', alignItems:'center', gap:'6px', margin:'0 auto'}}>
+                {Icons.plus} Créer une tâche
+            </button>
+        </div>
+    );
+}
+
+// ── Composant : Recherche ────────────────────────────────
+function SearchBar({ value, onChange }) {
+    return (
+        <div style={{position:'relative', maxWidth:'250px', width:'100%'}}>
+            <span className="search-icon-wrap">{Icons.search}</span>
+            <input type="text" className="form-control" placeholder="Rechercher..." value={value} onChange={e => onChange(e.target.value)} style={{paddingLeft:'36px', fontSize:'14px'}} />
+        </div>
+    );
+}
+
+// ── Composant XP Toast ───────────────────────────────────
+function XpToast({ xp, onDone }) {
+    useEffect(() => { const t = setTimeout(onDone, 1800); return () => clearTimeout(t); }, []);
+    return <div className="xp-toast">+{xp} XP</div>;
+}
+
+// ── Composant Principal : App ────────────────────────────
+function App() {
+    const [tasks, setTasks] = useState([]);
+    const [stats, setStats] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [showModal, setShowModal] = useState(false);
+    const [taskToDelete, setTaskToDelete] = useState(null);
+    const [taskToEdit, setTaskToEdit] = useState(null);
+    const [search, setSearch] = useState('');
+    const [filter, setFilter] = useState('all');
+    const [notification, setNotification] = useState(null);
+    const [xpToast, setXpToast] = useState(null);
+
+    const showNotif = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 3000);
+    };
+
+    const fetchTasks = async () => {
+        setLoading(true);
+        try {
+            const res = await apiFetch('/api/taches/');
+            if (res.ok) {
+                const data = await res.json();
+                setTasks(data);
+            } else {
+                console.error('API error:', res.status);
+            }
+        } catch (e) { console.error('Fetch tasks error:', e); }
+        setLoading(false);
+    };
+
+    const fetchStats = async () => {
+        try {
+            const res = await apiFetch('/api/stats/');
+            if (res.ok) setStats(await res.json());
+        } catch (e) { console.error(e); }
+    };
+
+    useEffect(() => { fetchTasks(); fetchStats(); }, []);
+
+    const handleTaskAdded = (task) => {
+        setTasks(prev => [task, ...prev]);
+        showNotif(`Tâche « ${task.titre} » créée !`);
+        fetchStats();
+    };
+
+    const handleDelete = async () => {
+        if (!taskToDelete) return;
+        try {
+            const res = await apiFetch(`/api/taches/supprimer/${taskToDelete.id}/`, { method: 'POST' });
+            if (res.ok) {
+                setTasks(prev => prev.filter(t => t.id !== taskToDelete.id));
+                showNotif(`Tâche supprimée.`, 'danger');
+                fetchStats();
+            }
+        } catch { showNotif('Erreur lors de la suppression', 'danger'); }
+        setTaskToDelete(null);
+    };
+
+    const handleComplete = async (task) => {
+        try {
+            const res = await apiFetch(`/api/taches/completer/${task.id}/`, { method: 'POST' });
+            if (res.ok) {
+                const data = await res.json();
+                setTasks(prev => prev.map(t => t.id === task.id ? {
+                    ...t,
+                    statut: 'terminee',
+                    temps_travail_cumule: data.temps_travail_cumule != null ? data.temps_travail_cumule : t.temps_travail_cumule,
+                    date_debut_travail: null,
+                } : t));
+                setXpToast(data.xp_gained);
+                showNotif(`Bravo ! « ${task.titre} » terminée ! +${data.xp_gained} XP`);
+                fetchStats();
+            }
+        } catch { showNotif('Erreur', 'danger'); }
+    };
+
+    const handleStatusChange = async (task, newStatus) => {
+        try {
+            const res = await apiFetch(`/api/taches/statut/${task.id}/`, {
+                method: 'POST', body: JSON.stringify({ statut: newStatus })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setTasks(prev => prev.map(t => t.id === task.id ? {
+                    ...t,
+                    statut: newStatus,
+                    temps_travail_cumule: data.temps_travail_cumule != null ? data.temps_travail_cumule : t.temps_travail_cumule,
+                    date_debut_travail: data.date_debut_travail !== undefined ? data.date_debut_travail : (newStatus === 'en_cours' ? new Date().toISOString() : null),
+                } : t));
+                if (newStatus === 'terminee' && data.xp_gained) {
+                    setXpToast(data.xp_gained);
+                    showNotif(`+${data.xp_gained} XP !`);
+                } else if (newStatus === 'en_cours') {
+                    showNotif(`« ${task.titre} » démarrée.`);
+                } else if (newStatus === 'a_faire' && task.statut === 'terminee') {
+                    showNotif(`« ${task.titre} » réouverte.`);
+                } else if (newStatus === 'a_faire') {
+                    showNotif(`« ${task.titre} » mise en pause.`);
+                }
+                fetchStats();
+            }
+        } catch { showNotif('Erreur', 'danger'); }
+    };
+
+    const handleTaskUpdated = (updatedTask) => {
+        setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t));
+        showNotif(`Tâche « ${updatedTask.titre} » modifiée.`);
+        fetchStats();
+    };
+
+    const filtered = tasks.filter(t => {
+        const matchSearch = t.titre.toLowerCase().includes(search.toLowerCase()) ||
+                            (t.description || '').toLowerCase().includes(search.toLowerCase());
+        const matchFilter = filter === 'all' || t.statut === filter ||
+                            (filter === 'urgente' && (t.urgente || t.en_retard));
+        return matchSearch && matchFilter;
+    });
+
+    return (
+        <div className="fade-in">
+            {/* XP Toast */}
+            {xpToast && <XpToast xp={xpToast} onDone={() => setXpToast(null)} />}
+
+            {/* Notification */}
+            {notification && (
+                <div className="notif-bar" style={{
+                    background: notification.type === 'success' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                    color: notification.type === 'success' ? '#34d399' : '#ff6b6b',
+                    border: `1px solid ${notification.type === 'success' ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)'}`,
+                }}>
+                    <span className="svg-icon">{notification.type === 'success' ? Icons.checkCircle : Icons.trash}</span>
+                    {notification.message}
+                </div>
+            )}
+
+            {/* Barre de gamification */}
+            <GamificationBar stats={stats} />
+
+            {/* Citation motivante */}
+            <QuoteCard stats={stats} />
+
+            {/* Statistiques */}
+            <StatsBar stats={stats} />
+
+            {/* Liste principale */}
+            <div className="card" style={{marginTop:'0'}}>
+                <div className="card-header" style={{flexWrap:'wrap', gap:'12px'}}>
+                    <div style={{display:'flex', alignItems:'center', gap:'12px'}}>
+                        <h2 style={{margin:0}}>Tâches</h2>
+                        <span className="badge badge-count">{tasks.length}</span>
+                    </div>
+                    <div style={{display:'flex', gap:'10px', alignItems:'center', flexWrap:'wrap'}}>
+                        <SearchBar value={search} onChange={setSearch} />
+                        <button className="btn btn-primary" onClick={() => setShowModal(true)} style={{display:'flex', alignItems:'center', gap:'6px'}}>
+                            {Icons.plus} Nouvelle tâche
+                        </button>
+                    </div>
+                </div>
+
+                {/* Filtres */}
+                <div style={{padding:'0 1.5rem', display:'flex', gap:'8px', flexWrap:'wrap', marginBottom:'4px'}}>
+                    {[
+                        {key:'all', label:'Toutes'},
+                        {key:'a_faire', label:'À faire'},
+                        {key:'en_cours', label:'En cours'},
+                        {key:'terminee', label:'Terminées'},
+                        {key:'urgente', label:'Urgentes'}
+                    ].map(f => (
+                        <button key={f.key} className={`filter-btn ${filter === f.key ? 'active' : ''}`}
+                                onClick={() => setFilter(f.key)}>{f.label}</button>
+                    ))}
+                </div>
+
+                {loading ? (
+                    <div style={{textAlign:'center', padding:'48px'}}>
+                        <div className="loading-spinner"></div>
+                        <p style={{color:'var(--text-secondary)', marginTop:'12px', fontSize:'0.85rem'}}>Chargement...</p>
+                    </div>
+                ) : filtered.length === 0 ? (
+                    search || filter !== 'all' ? (
+                        <div className="empty-state">
+                            <div className="empty-icon" style={{color:'var(--text-secondary)'}}>{Icons.search}</div>
+                            <h3>Aucun résultat</h3>
+                            <p>Essayez un autre filtre ou terme de recherche.</p>
+                        </div>
+                    ) : (
+                        <EmptyState onAdd={() => setShowModal(true)} />
+                    )
+                ) : (
+                    <div>
+                        {filtered.map((task, i) => (
+                            <TaskCard key={task.id} task={task} index={i}
+                                onDelete={(t) => setTaskToDelete(t)}
+                                onComplete={handleComplete}
+                                onStatusChange={handleStatusChange}
+                                onEdit={(t) => setTaskToEdit(t)} />
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <AddTaskModal isOpen={showModal} onClose={() => setShowModal(false)} onTaskAdded={handleTaskAdded} />
+            {taskToDelete && <DeleteConfirm task={taskToDelete} onConfirm={handleDelete} onCancel={() => setTaskToDelete(null)} />}
+            {taskToEdit && <EditTaskModal task={taskToEdit} onClose={() => setTaskToEdit(null)} onTaskUpdated={handleTaskUpdated} />}
+        </div>
+    );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('react-app'));
+root.render(<App />);
+</script>
+{% endverbatim %}
+{% endblock %}
